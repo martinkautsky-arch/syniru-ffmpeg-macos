@@ -6,11 +6,15 @@ on:
         description: "Publish the result as a GitHub release (tag, e.g. v8.1.4-1); empty = artifacts only"
         required: false
         default: ""
+      runner:
+        description: "GitHub-hosted Apple Silicon Mac"
+        required: false
+        default: macos-14
 permissions:
   contents: write
 jobs:
   build:
-    runs-on: macos-15
+    runs-on: ${{ inputs.runner }}
     timeout-minutes: 120
     steps:
       - uses: actions/checkout@v4
