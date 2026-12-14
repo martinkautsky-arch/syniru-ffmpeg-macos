@@ -1,0 +1,33 @@
+name: Build LGPL FFmpeg for Apple Silicon
+on:
+  workflow_dispatch:
+    inputs:
+      release:
+        description: "Publish the result as a GitHub release (tag, e.g. v8.1.4-1); empty = artifacts only"
+        required: false
+        default: ""
+permissions:
+  contents: write
+jobs:
+  build:
+    runs-on: macos-15
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - name: Build, check and package
+        run: bash scripts/build-ffmpeg-macos.sh "$GITHUB_WORKSPACE/out" 2>&1 | tee build.log
+        shell: bash -eo pipefail {0}
+      - uses: actions/upload-artifact@v4
+        with:
+          name: ffmpeg-macos-arm64
+          path: |
+            out/*
+            build.log
+      - name: Release
+        if: inputs.release != ''
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release create "${{ inputs.release }}" out/*.zip out/SHA256SUMS out/build-ffmpeg-macos.sh \
+            --title "FFmpeg for Apple Silicon (LGPL) ${{ inputs.release }}" \
+            --notes "Built by this repository's workflow from the official sources listed in scripts/build-ffmpeg-macos.sh. Static, LGPL (no GPL or non-free parts), loads only macOS's own libraries. The sources zip contains the exact source archives used."
